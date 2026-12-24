@@ -2,229 +2,309 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="referrer" content="no-referrer">
-<meta name="robots" content="noindex">
-<meta name="mobile-web-app-capable" content="yes">
-<title>Llamada</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What time is it?</title>
+<meta name="description" content="Juego para niños para practicar cómo se escriben las horas en inglés. Muestra un reloj de agujas o digital y el niño escribe la hora en palabras (o'clock, half past, quarter to...) o elige entre cuatro opciones, con pistas, explicaciones y una chuleta con el reloj dividido en past y to.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--bg:#ffd447;--ink:#1b1833;--card:#fffdf5;--ok:#12805a;--no:#c9352a}
-*{box-sizing:border-box}
+:root{color-scheme:light dark;
+--bg:light-dark(#ffd447,#1b1833);--ink:light-dark(#1b1833,#fff6d6);--card:light-dark(#fffdf5,#2a2650);
+--soft:light-dark(#fff1b8,#36316a);--line:light-dark(#1b1833,#fff6d6);
+--to:light-dark(#ff5a4e,#ff7d72);--past:light-dark(#2f9cf0,#6cc4ff);--ok:light-dark(#12915f,#3ed39a);--muted:light-dark(#5a5470,#bdb6d9)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,6vw,50px)}
+h2{font-size:26px;margin-bottom:10px}
+header,main{max-width:1100px;margin:0 auto;padding:18px 16px}
+header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;justify-content:space-between;padding-top:24px}
+header p{margin:4px 0 0;font-weight:700}
+.score{display:flex;gap:10px;flex-wrap:wrap}
+.pill{background:var(--card);border:3px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:800;white-space:nowrap}
+.pill b{font-family:Fredoka;font-size:20px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+button{font:inherit;font-weight:800;color:var(--ink);background:var(--card);border:3px solid var(--line);border-radius:14px;min-height:46px;padding:8px 16px;cursor:pointer;box-shadow:0 4px 0 var(--line);transition:transform .08s}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid var(--past);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+button.go{background:var(--to);color:#fff}
+button.next{background:var(--past);color:#fff}
+.opts{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:16px;font-weight:700}
+.opts label{display:flex;gap:8px;align-items:center}
+select{font:inherit;font-weight:700;font-size:16px;color:var(--ink);background:var(--card);border:3px solid var(--line);border-radius:12px;min-height:44px;padding:4px 10px}
+.board{background:var(--card);border:4px solid var(--line);border-radius:28px;box-shadow:0 8px 0 var(--line);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px;padding:24px;align-items:center}
+@media(max-width:760px){.board{grid-template-columns:minmax(0,1fr);padding:16px;gap:14px}}
+.face{display:grid;place-items:center}
+.face svg{width:min(100%,380px);height:auto}
+.digital{font-family:Fredoka;font-size:clamp(70px,16vw,130px);background:var(--ink);color:#ffd447;border-radius:24px;padding:6px 34px;letter-spacing:2px}
+.q{font-family:Fredoka;font-size:28px;margin-bottom:12px}
+.ans{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ans span{font-family:Fredoka;font-size:24px}
+input{flex:1 1 220px;font:inherit;font-size:22px;font-weight:700;color:var(--ink);background:var(--soft);border:3px solid var(--line);border-radius:14px;padding:10px 14px;min-height:54px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.choices{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.choices button{text-align:start;font-size:20px;font-family:Fredoka;font-weight:500}
+.choices button.right{background:var(--ok);color:#fff}
+.choices button.wrong{background:var(--to);color:#fff}
+.fb{margin-top:16px;border-radius:18px;padding:14px 16px;font-weight:700;display:none}
+.fb.show{display:block}
+.fb.good{background:color-mix(in srgb,var(--ok) 18%,var(--card));border:3px solid var(--ok)}
+.fb.bad{background:color-mix(in srgb,var(--to) 16%,var(--card));border:3px solid var(--to)}
+.fb.hint{background:color-mix(in srgb,var(--past) 16%,var(--card));border:3px solid var(--past)}
+.fb big{display:block;font-family:Fredoka;font-size:26px;margin:4px 0}
+.fb .say{min-height:40px;padding:4px 12px;font-size:15px;box-shadow:0 3px 0 var(--line);margin-top:6px;display:inline-flex;gap:6px;align-items:center}
+.k-past{color:var(--past)}.k-to{color:var(--to)}
+.k-past,.k-to{font-weight:800}
+.sheet{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px}
+@media(max-width:760px){.sheet{grid-template-columns:minmax(0,1fr)}}
+.sheet .board{display:block}
+.sheet svg{width:100%;height:auto;max-width:520px;display:block;margin:0 auto}
+.rule{display:grid;gap:10px;margin:0 0 16px}
+.rule div{border-radius:16px;padding:10px 14px;font-weight:700;color:#fff}
+.rule .p{background:var(--past)}.rule .t{background:var(--to)}.rule .o{background:var(--ink);color:var(--card)}
+.words{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px}
+.words div{background:var(--soft);border-radius:10px;padding:4px 10px}
+.words b{display:inline-block;width:1.8em}
+.note{font-size:14px;color:var(--muted);margin-top:10px}
+footer{max-width:1100px;margin:0 auto;padding:10px 16px 30px;font-size:14px;font-weight:700}
 [hidden]{display:none!important}
-body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);font:18px/1.5 system-ui,sans-serif}
-.v{max-width:620px;margin:0 auto;padding:24px 18px 48px}
-h1{font-size:32px;line-height:1.15;margin:0 0 12px}h2{font-size:21px;margin:0 0 6px}
-.card{background:var(--card);border:3px solid var(--ink);border-radius:20px;padding:18px;margin:16px 0}
-.card p{margin:0 0 12px}
-button,.btn{display:inline-block;font:inherit;font-weight:700;color:var(--ink);background:#fff;border:3px solid var(--ink);border-radius:14px;padding:10px 18px;min-height:50px;cursor:pointer;text-decoration:none;margin:0 6px 8px 0}
-button:focus-visible,input:focus-visible{outline:4px solid #2f6fd0;outline-offset:3px}
-.go{background:var(--ok);color:#fff}
-input{width:100%;font:inherit;padding:10px 12px;border:3px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink);margin-bottom:12px}
-code{display:block;overflow-wrap:anywhere;background:#fff1b8;border-radius:10px;padding:10px;margin-bottom:12px;user-select:all}
-.center{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:20px;text-align:center}
-.big{width:min(66vw,56vh,380px);aspect-ratio:1;border-radius:50%;margin:0;background:var(--ok);color:#fff;font-size:clamp(28px,6vw,46px);font-weight:800;line-height:1.15;border-width:6px;overflow-wrap:anywhere}
-.big span{display:block;font-size:1.7em}
-.ring{animation:r 1s infinite alternate ease-in-out}@keyframes r{to{transform:scale(1.06)}}
-@media(prefers-reduced-motion:reduce){.ring{animation:none}}
-.msg{font-size:24px;font-weight:700;min-height:1.5em;margin:0}
-.no{background:var(--no);color:#fff}
-#call{position:fixed;inset:0;background:#111}
-#remote{width:100%;height:100%;object-fit:contain}
-#local{position:absolute;right:14px;top:14px;width:26vmin;border-radius:14px;border:3px solid #fff;transform:scaleX(-1)}
-#hang{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);margin:0;font-size:24px;padding:14px 34px;border-color:#fff}
-#sound{position:absolute;inset:0;margin:auto;width:max-content;height:max-content}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
 </style>
 </head>
 <body>
-<section id="setup" class="v" hidden>
-  <h1>Llamadas con la tablet</h1>
-  <div class="card"><p>Abre esta página <b>en tu teléfono</b>. ¿Qué nombre quieres que salga en el botón de la tablet?</p>
-  <form id="start"><input id="name" maxlength="20" required placeholder="Papá, Mamá…" aria-label="Nombre"><button class="go">Empezar</button></form></div>
-</section>
+<header>
+  <div>
+    <h1>What time is it?</h1>
+    <p>Practica cómo se escriben las horas en inglés</p>
+  </div>
+  <div class="score">
+    <span class="pill">Aciertos <b id="sOk">0</b> / <b id="sAll">0</b></span>
+    <span class="pill">Racha <b id="sStreak">0</b></span>
+    <span class="pill">Récord <b id="sBest">0</b></span>
+  </div>
+</header>
+<main>
+  <nav>
+    <button data-tab="write" aria-pressed="true">Escribir</button>
+    <button data-tab="choose" aria-pressed="false">Elegir</button>
+    <button data-tab="sheet" aria-pressed="false">Chuleta</button>
+  </nav>
 
-<section id="phone" class="v" hidden>
-  <h1>Mi teléfono</h1>
-  <div id="incoming" class="card" hidden><h2>¡Te están llamando!</h2><button id="answer" class="go ring">📞 Contestar</button></div>
-  <p id="pmsg" class="msg" role="status"></p>
-  <div class="card"><h2>1. Prepara el aviso</h2>
-    <p>Instala la app gratuita <b>ntfy</b> en este teléfono, permite las notificaciones, pulsa <b>+</b> y suscríbete a este tema:</p>
-    <code id="topic"></code><button id="copyTopic">Copiar tema</button><button id="test">Probar aviso</button></div>
-  <div class="card"><h2>2. Prepara la tablet</h2>
-    <p>Envía este enlace a la tablet y ábrelo allí. Es privado: quien lo tenga puede llamarte.</p>
-    <button id="share">Enviar enlace</button><button id="copyLink">Copiar enlace</button></div>
-  <div class="card"><h2>3. Cuando te llamen</h2><p>Toca el aviso de ntfy y pulsa <b>Contestar</b>.</p>
-    <button id="reset">Borrar y empezar de nuevo</button></div>
-</section>
+  <section id="game">
+    <div class="opts">
+      <label>Nivel
+        <select id="level">
+          <option value="1">1 · En punto e y media</option>
+          <option value="2">2 · + y cuarto, menos cuarto</option>
+          <option value="3" selected>3 · Cada 5 minutos</option>
+        </select>
+      </label>
+      <label>Reloj
+        <select id="view">
+          <option value="analog">De agujas</option>
+          <option value="digital">Digital</option>
+          <option value="mix" selected>Los dos, al azar</option>
+        </select>
+      </label>
+    </div>
 
-<section id="tablet" class="center" hidden>
-  <button id="ring" class="big"><span aria-hidden="true">📞</span><b id="who"></b></button>
-  <p id="tmsg" class="msg" role="status"></p>
-  <button id="cancel" class="no" hidden>Colgar</button>
-</section>
+    <div class="board">
+      <div class="face" id="face"></div>
+      <div>
+        <div class="q">¿Qué hora es? Escríbelo en inglés:</div>
 
-<section id="call" hidden>
-  <video id="remote" autoplay playsinline></video><video id="local" autoplay playsinline muted></video>
-  <button id="sound" class="go" hidden>🔊 Toca para oír</button>
-  <button id="hang" class="no">Colgar</button>
-</section>
+        <form id="wForm" autocomplete="off">
+          <div class="ans">
+            <span>It's</span>
+            <input id="inp" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="half past three" aria-label="Tu respuesta">
+          </div>
+          <div class="row">
+            <button type="submit" class="go" id="check">Comprobar</button>
+            <button type="button" id="hintBtn">Pista</button>
+            <button type="button" class="next" id="nextW" hidden>Siguiente</button>
+          </div>
+        </form>
 
-<script src="peerjs.min.js"></script>
+        <div id="cWrap" hidden>
+          <div class="choices" id="choices"></div>
+          <div class="row"><button type="button" class="next" id="nextC" hidden>Siguiente</button></div>
+        </div>
+
+        <div class="fb" id="fb" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="sheet" class="sheet" hidden>
+    <div class="board">
+      <h2>El reloj partido en dos</h2>
+      <svg id="bigClock" viewBox="-310 -212 620 424" role="img" aria-label="Reloj con las expresiones past y to"></svg>
+    </div>
+    <div>
+      <div class="rule">
+        <div class="o">:00 → <b>o'clock</b> · 3:00 = three o'clock</div>
+        <div class="p">Minutos 5 a 30 → <b>PAST</b> (y) · 3:20 = twenty past three</div>
+        <div class="t">Minutos 35 a 55 → <b>TO</b> (menos) · 3:40 = twenty to <u>four</u></div>
+      </div>
+      <div class="board" style="display:block">
+        <h2>Truquitos</h2>
+        <p style="margin-top:0">15 minutos = <b>quarter</b> · 30 minutos = <b>half</b>.<br>
+        Primero van los <b>minutos</b> y luego la <b>hora</b>: <i>ten past two</i>.<br>
+        Con <b class="k-to">to</b>, ¡la hora es la <b>siguiente</b>! 4:45 = quarter to <b>five</b>.<br>
+        Escribe siempre con letras, nunca con números.</p>
+        <h3 style="margin:14px 0 8px">Las horas</h3>
+        <div class="words" id="hWords"></div>
+        <h3 style="margin:14px 0 8px">Los minutos</h3>
+        <div class="words" id="mWords"></div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>Consejo: pulsa Enter para comprobar y otra vez Enter para pasar a la siguiente.</footer>
+
 <script>
-'use strict';
-// peer: opciones de PeerJS. Para usar un servidor TURN propio: {config:{iceServers:[...]}}
-const CFG=Object.assign({ntfy:'https://ntfy.sh',peer:{},repeatMs:20000,maxRings:4},window.LLAMADA_CONFIG);
-const $=id=>document.getElementById(id),page=location.origin+location.pathname;
-const hash=()=>new URLSearchParams(location.hash.slice(1));
-const rnd=()=>[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');
-// De un único código secreto salen el tema de avisos y la llave que autoriza a conectarse.
-async function derive(code,use){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(code+':'+use));
-  return [...new Uint8Array(d)].slice(0,16).map(b=>b.toString(16).padStart(2,'0')).join('')}
-const show=id=>{for(const s of ['setup','phone','tablet','call'])$(s).hidden=s!==id};
-let role,code,name,topic,key,home,say,peer,media,conn,stream,timer,guard,lock,pending,ended=new Set(),attempt=0;
+{
+const H=['twelve','one','two','three','four','five','six','seven','eight','nine','ten','eleven'];
+const M={5:'five',10:'ten',15:'quarter',20:'twenty',25:'twenty-five',30:'half'};
+const DIG={0:'',5:'oh five',10:'ten',15:'fifteen',20:'twenty',25:'twenty five',30:'thirty',35:'thirty five',40:'forty',45:'forty five',50:'fifty',55:'fifty five'};
+const hw=n=>H[((n%12)+12)%12];
+const say=(h,m)=>m===0?`${hw(h)} o'clock`:m<=30?`${M[m]} past ${hw(h)}`:`${M[60-m]} to ${hw(h+1)}`;
+const norm=s=>s.toLowerCase().replace(/[’‘`´]/g,"'").replace(/o\s*'?\s*clock/g,'oclock').replace(/['.,!?¿¡]/g,'').replace(/-/g,' ')
+  .replace(/^\s*(its|it is)\s+/,'').replace(/\bminutes?\b/g,'').replace(/\ba quarter\b/g,'quarter').replace(/\s+/g,' ').trim();
+const $=id=>document.getElementById(id);
+const st={tab:'write',h:3,m:0,dig:false,done:false,tries:0,ok:0,all:0,streak:0,best:0};
+try{st.best=+localStorage.getItem('horas-best')||0}catch(e){}
 
-async function notify(o){const r=await fetch(CFG.ntfy+'/',{method:'POST',body:JSON.stringify({topic,...o})});if(!r.ok)throw Error('ntfy '+r.status)}
-async function openMedia(){
-  if(!navigator.mediaDevices)throw Object.assign(Error(),{name:'NoMedia'});
-  const audio={echoCancellation:true,noiseSuppression:true};
-  try{return await navigator.mediaDevices.getUserMedia({audio,video:{facingMode:'user',width:{ideal:640}}})}
-  catch(e){if(e.name!=='NotFoundError')throw e;return navigator.mediaDevices.getUserMedia({audio})}
-}
-const why=e=>e.name==='NotAllowedError'?'Hay que permitir la cámara y el micrófono.':e.name==='NoMedia'||e.name==='NotFoundError'||e.name==='NotReadableError'?'No puedo usar la cámara o el micrófono.':'No hay conexión. Prueba otra vez.';
-
-function finish(text=''){
-  attempt++;clearTimeout(timer);clearTimeout(guard);
-  const p=peer,m=media,s=stream;peer=media=conn=stream=null;
-  try{m&&m.close()}catch{}
-  try{p&&p.destroy()}catch{}
-  s&&s.getTracks().forEach(t=>t.stop());
-  $('remote').srcObject=$('local').srcObject=null;$('sound').hidden=true;
-  lock&&lock.release().catch(()=>{});lock=null;
-  $('ring').disabled=false;$('ring').classList.remove('ring');$('cancel').hidden=true;
-  $('answer').disabled=false;
-  show(home);say(text);
-}
-async function awake(){try{const l=await navigator.wakeLock.request('screen');if(stream)lock=l;else l.release()}catch{}}
-function attach(m){
-  media=m;
-  m.on('stream',rs=>{
-    if(media!==m||$('remote').srcObject===rs)return;
-    clearTimeout(timer);conn=true;
-    $('remote').srcObject=rs;$('local').srcObject=stream;show('call');
-    $('remote').play().catch(e=>{if(e.name==='NotAllowedError')$('sound').hidden=false});
-  });
-  m.on('close',()=>{if(media===m)finish('Llamada terminada.')});
-  m.on('error',()=>{if(media===m)finish('Se ha cortado la llamada.')});
-  m.on('iceStateChanged',s=>{
-    if(media!==m)return;
-    if(s==='connected'||s==='completed')clearTimeout(guard);
-    if(s==='failed')finish('Se ha cortado la llamada.');
-  });
-  clearTimeout(guard);guard=setTimeout(()=>{if(media===m)finish('No se ha podido conectar. Prueba otra vez.')},30000);
+function clockSVG(h,m){
+  let t='';
+  for(let i=0;i<60;i++){const a=i*6*Math.PI/180,r1=i%5?86:80;t+=`<line x1="${100+Math.sin(a)*r1}" y1="${100-Math.cos(a)*r1}" x2="${100+Math.sin(a)*91}" y2="${100-Math.cos(a)*91}" stroke="currentColor" stroke-width="${i%5?1.2:3}" stroke-linecap="round"/>`}
+  for(let i=1;i<=12;i++){const a=i*30*Math.PI/180;t+=`<text x="${100+Math.sin(a)*68}" y="${100-Math.cos(a)*68}" text-anchor="middle" dominant-baseline="central" font-family="Fredoka" font-size="17" font-weight="600" fill="currentColor">${i}</text>`}
+  const ha=(h%12)*30+m*.5,ma=m*6;
+  return `<svg viewBox="0 0 200 200" role="img" aria-label="Reloj de agujas"><circle cx="100" cy="100" r="96" fill="var(--soft)" stroke="currentColor" stroke-width="5"/>${t}
+  <line x1="100" y1="100" x2="100" y2="52" stroke="var(--to)" stroke-width="8" stroke-linecap="round" transform="rotate(${ha} 100 100)"/>
+  <line x1="100" y1="100" x2="100" y2="26" stroke="var(--past)" stroke-width="5" stroke-linecap="round" transform="rotate(${ma} 100 100)"/>
+  <circle cx="100" cy="100" r="6" fill="currentColor"/></svg>`;
 }
 
-// ---------- Tablet ----------
-async function ring(){
-  $('ring').disabled=true;$('cancel').hidden=false;say('Preparando…');
-  const mine=++attempt,id='llamada-'+rnd();
-  try{
-    const s=await openMedia();
-    if(mine!==attempt){s.getTracks().forEach(t=>t.stop());return}
-    stream=s;awake();
-  }catch(e){if(mine===attempt)finish(why(e));return}
-  const p=peer=new Peer(id,CFG.peer);let started=false;
-  guard=setTimeout(()=>{if(peer===p&&!started)finish('No hay conexión. Prueba otra vez.')},20000);
-  p.on('call',m=>{
-    // Solo entra quien tenga la llave; la cámara no se comparte con nadie más.
-    if(peer!==p||media||!m.metadata||m.metadata.key!==key){m.close();return}
-    clearTimeout(timer);say('Conectando…');attach(m);m.answer(stream);
-  });
-  p.on('error',()=>{if(peer===p&&!conn)finish('No hay conexión. Prueba otra vez.')});
-  p.on('open',()=>{
-    if(started||peer!==p)return;started=true;clearTimeout(guard);
-    $('ring').classList.add('ring');say('Llamando…');let n=0;
-    const once=async()=>{
-      if(peer!==p||media)return;
-      if(n++>=CFG.maxRings){hangTablet('No contesta. Prueba luego.');return}
-      timer=setTimeout(once,CFG.repeatMs);
-      try{await notify({title:'📞 Te llaman desde la tablet',message:'Toca aquí para contestar',priority:5,tags:['bell'],click:page+'#llamada='+id})}
-      catch{if(peer===p&&!media&&n===1)finish('No se ha podido avisar. Prueba otra vez.')}
-    };
-    once();
-  });
-}
-function hangTablet(text){
-  const rang=$('ring').classList.contains('ring')&&!media;finish(text);
-  if(rang)notify({title:'Llamada perdida',message:'Te han llamado desde la tablet',priority:3,tags:['no_bell']}).catch(()=>{});
+function explain(h,m,full){
+  const ans=`<big>It's ${say(h,m)}</big>`;
+  let w;
+  if(m===0)w=`Los minutos son <b>00</b> → en punto: la hora + <b>o'clock</b>.`;
+  else if(m===30)w=`<b>30</b> minutos es media hora → <b class="k-past">half past</b> + la hora.`;
+  else if(m<30)w=`Los minutos son <b>${m}</b>: menos de 30 → usamos <b class="k-past">PAST</b> (y).${m===15?' 15 minutos = <b>quarter</b>.':''}`;
+  else w=`Los minutos son <b>${m}</b>: más de 30 → usamos <b class="k-to">TO</b> (menos). Faltan <b>${60-m}</b> minutos para las <b>${(h%12)+1}</b>.${60-m===15?' 15 minutos = <b>quarter</b>.':''}`;
+  return w+(full?ans+`<button type="button" class="say" data-say="It's ${say(h,m)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>Escuchar</button>`:'');
 }
 
-// ---------- Teléfono ----------
-function offer(id){
-  if(!id||ended.has(id)||id===pending)return;
-  pending=id;$('incoming').hidden=false;say('');melody();
-}
-function clearOffer(){pending=null;$('incoming').hidden=true}
-let ac;function melody(){ // suena con la página abierta; con el móvil bloqueado suena ntfy
-  try{ac=ac||new AudioContext();if(ac.state!=='running')return;
-    [523,659,784,1047,784,1047,784,1047].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.22;
-      o.frequency.value=f;g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+.21);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.22)})}catch{}
-}
-async function answer(){
-  const id=pending;if(!id)return;
-  $('answer').disabled=true;say('Conectando…');const mine=++attempt;
-  try{
-    const s=await openMedia();
-    if(mine!==attempt){s.getTracks().forEach(t=>t.stop());return}
-    stream=s;awake();
-  }catch(e){if(mine===attempt)finish(why(e));return}
-  const p=peer=new Peer(CFG.peer);
-  guard=setTimeout(()=>{if(peer===p&&!media)finish('No hay conexión. Prueba otra vez.')},20000);
-  p.on('open',()=>{if(peer===p&&!media)attach(p.call(id,stream,{metadata:{key}}))});
-  p.on('error',e=>{
-    if(peer!==p||conn)return;
-    if(e.type==='peer-unavailable'){ended.add(id);clearOffer();finish('Ya ha colgado.')}
-    else finish('No hay conexión. Prueba otra vez.');
-  });
-}
-function listen(){
-  const es=new EventSource(`${CFG.ntfy}/${topic}/sse?since=90s`);
-  es.onmessage=e=>{
-    let m;try{m=JSON.parse(e.data)}catch{return}
-    if(m.event!=='message'||peer)return;
-    if((m.tags||[]).includes('no_bell')){if(pending){ended.add(pending);clearOffer();say('Ya ha colgado.')}return}
-    try{offer(new URLSearchParams(new URL(m.click).hash.slice(1)).get('llamada'))}catch{}
-  };
-}
-const link=()=>`${page}#tablet=${code}&n=${encodeURIComponent(name)}`;
-async function copy(t){try{await navigator.clipboard.writeText(t);say('Copiado.')}catch{prompt('Copia este texto:',t)}}
+function fb(cls,html){const f=$('fb');f.className='fb show '+cls;f.innerHTML=html}
 
-async function startRole(){
-  topic='llamada-'+await derive(code,'aviso');key=await derive(code,'llave');
-  if(role==='tablet'){home='tablet';say=t=>$('tmsg').textContent=t;$('who').textContent='Llamar a '+name}
-  else{home='phone';say=t=>$('pmsg').textContent=t;$('topic').textContent=topic;offer(hash().get('llamada'));listen()}
-  show(home);
+function pick(){
+  const lv=+$('level').value,mins=lv===1?[0,30]:lv===2?[0,15,30,45]:[0,5,10,15,20,25,30,35,40,45,50,55];
+  let h,m;do{h=1+Math.floor(Math.random()*12);m=mins[Math.floor(Math.random()*mins.length)]}while(h===st.h&&m===st.m);
+  st.h=h;st.m=m;st.done=false;st.tries=0;
+  const v=$('view').value;st.dig=v==='digital'||(v==='mix'&&Math.random()<.5);
+  $('face').innerHTML=st.dig?`<div class="digital">${h}:${String(m).padStart(2,'0')}</div>`:clockSVG(h,m);
+  $('fb').className='fb';$('inp').value='';$('inp').disabled=false;
+  $('check').hidden=false;$('hintBtn').hidden=false;$('nextW').hidden=true;$('nextC').hidden=true;
+  if(st.tab==='choose')buildChoices();else $('inp').focus({preventScroll:true});
 }
-$('start').onsubmit=e=>{e.preventDefault();name=$('name').value.trim();if(!name)return;role='phone';code=rnd();
-  localStorage.setItem('llamada',JSON.stringify({role,code,name}));startRole()};
-$('ring').onclick=ring;$('cancel').onclick=()=>hangTablet('');$('answer').onclick=answer;
-$('hang').onclick=()=>finish('Llamada terminada.');
-$('sound').onclick=()=>{$('remote').play();$('sound').hidden=true};
-$('copyTopic').onclick=()=>copy(topic);$('copyLink').onclick=()=>copy(link());
-$('share').onclick=()=>navigator.share?navigator.share({title:'Llamada',url:link()}).catch(()=>{}):copy(link());
-$('test').onclick=()=>notify({title:'🔔 Prueba',message:'Así sonará cuando te llamen',priority:5}).then(()=>say('Aviso enviado. ¿Ha sonado?'),()=>say('No se ha podido enviar.'));
-$('reset').onclick=()=>{if(confirm('Tendrás que preparar otra vez el aviso y la tablet. ¿Seguir?')){localStorage.removeItem('llamada');location.href=page}};
-window.addEventListener('pagehide',()=>{if(peer)finish()});
-window.addEventListener('hashchange',()=>{if(hash().get('tablet'))location.reload();else if(role==='phone')offer(hash().get('llamada'))});
 
-let saved=null;try{saved=JSON.parse(localStorage.getItem('llamada'))}catch{}
-// El enlace de la tablet conserva el código para que funcione desde un icono en la pantalla de inicio.
-const h=hash();
-if(h.get('tablet')){
-  ({role,code,name}={role:'tablet',code:h.get('tablet'),name:h.get('n')||'casa'});
-  if(saved&&saved.role==='phone'&&!confirm('Este aparato ya está preparado como teléfono. ¿Usarlo como tablet?')){({role,code,name}=saved);history.replaceState(null,'',page)}
-  else localStorage.setItem('llamada',JSON.stringify({role,code,name}));
-  startRole();
-}else if(saved){({role,code,name}=saved);startRole()}
-else show('setup');
+function buildChoices(){
+  const {h,m}=st,right=say(h,m),set=new Set([right]);
+  const c=[];
+  if(m>0&&m!==30){c.push(m<30?`${M[m]} to ${hw(h)}`:`${M[60-m]} past ${hw(h+1)}`);c.push(m<30?`${M[m]} past ${hw(h+1)}`:`${M[60-m]} to ${hw(h)}`);c.push(m<30?`${M[60-m]??M[m]} past ${hw(h)}`:`${M[60-m]} past ${hw(h)}`)}
+  if(m===30){c.push(`half past ${hw(h+1)}`,`half to ${hw(h)}`,`${hw(h)} o'clock`)}
+  if(m===0){c.push(`${hw(h+1)} o'clock`,`${hw(h-1)} o'clock`,`half past ${hw(h)}`)}
+  c.push(`quarter past ${hw(h)}`,`quarter to ${hw(h)}`,`${hw(h+2)} o'clock`,`half past ${hw(h-1)}`);
+  for(const x of c){if(set.size>=4)break;if(!x.includes('undefined'))set.add(x)}
+  const opts=[...set].sort(()=>Math.random()-.5);
+  $('choices').innerHTML=opts.map(o=>`<button type="button" data-o="${o}">It's ${o}</button>`).join('');
+}
+
+function score(ok){
+  st.all++;if(ok){st.ok++;st.streak++;if(st.streak>st.best){st.best=st.streak;try{localStorage.setItem('horas-best',st.best)}catch(e){}}}else st.streak=0;
+  $('sOk').textContent=st.ok;$('sAll').textContent=st.all;$('sStreak').textContent=st.streak;$('sBest').textContent=st.best;
+}
+
+const cheers=['¡Muy bien!','¡Genial!','¡Perfecto!','¡Eres una crack!','¡Correcto!','¡Fantástico!'];
+const cheer=()=>cheers[Math.floor(Math.random()*cheers.length)];
+
+function finishWrite(){st.done=true;$('inp').disabled=true;$('check').hidden=true;$('hintBtn').hidden=true;$('nextW').hidden=false;$('nextW').focus()}
+
+function check(){
+  if(st.done){pick();return}
+  const raw=$('inp').value,a=norm(raw),{h,m}=st;
+  if(!a){fb('hint','Escribe tu respuesta primero.');return}
+  if(/\d/.test(a)){fb('hint','Escríbelo con <b>letras</b>, no con números. Por ejemplo: <i>ten past two</i>.');return}
+  const good=norm(say(h,m));
+  if(a===good){score(true);fb('good',`<b>${cheer()}</b> `+explain(h,m,true));finishWrite();return}
+  const digital=norm(`${hw(h)} ${DIG[m]}`).replace(/\s+$/,'');
+  if(m>0&&a===digital){score(true);fb('good',`<b>¡Correcto!</b> Así también se dice, pero en el examen seguramente te pidan la forma con <b class="k-past">past</b> o <b class="k-to">to</b>:`+explain(h,m,true));finishWrite();return}
+  st.tries++;
+  if(st.tries<2){
+    let tip='';
+    if(m>30&&/\bpast\b/.test(a))tip='Ojo: con más de 30 minutos se usa <b class="k-to">to</b>, no past. ';
+    else if(m>0&&m<30&&/\bto\b/.test(a))tip='Ojo: con menos de 30 minutos se usa <b class="k-past">past</b>, no to. ';
+    else if(m>30&&a.endsWith(hw(h))&&/\bto\b/.test(a))tip='Casi: con <b class="k-to">to</b> la hora es la <b>siguiente</b>. ';
+    else if(m===0&&!a.includes('oclock'))tip="Recuerda: en punto lleva <b>o'clock</b>. ";
+    else if(/(fiveteen|fifteen)/.test(a))tip='15 minutos se dice <b>quarter</b>. ';
+    fb('bad',`<b>¡Casi! Inténtalo otra vez.</b><br>${tip}${explain(h,m,false)}`);
+    $('inp').select();return;
+  }
+  score(false);fb('bad',`<b>La respuesta era:</b> `+explain(h,m,true));finishWrite();
+}
+
+$('wForm').addEventListener('submit',e=>{e.preventDefault();check()});
+$('nextW').addEventListener('click',pick);$('nextC').addEventListener('click',pick);
+$('hintBtn').addEventListener('click',()=>{fb('hint','<b>Pista:</b> '+explain(st.h,st.m,false));$('inp').focus()});
+$('choices').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||st.done)return;
+  st.done=true;const right=say(st.h,st.m),ok=b.dataset.o===right;
+  for(const x of $('choices').children){if(x.dataset.o===right)x.classList.add('right');else if(x===b)x.classList.add('wrong')}
+  score(ok);fb(ok?'good':'bad',(ok?`<b>${cheer()}</b> `:'<b>¡Uy! Mira:</b> ')+explain(st.h,st.m,true));
+  $('nextC').hidden=false;$('nextC').focus();
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&st.tab==='choose'&&st.done&&document.activeElement!==$('nextC')){e.preventDefault();pick()}});
+$('fb').addEventListener('click',e=>{
+  const b=e.target.closest('[data-say]');if(!b)return;
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(b.dataset.say);u.lang='en-GB';u.rate=.85;speechSynthesis.speak(u)}catch(err){}
+});
+$('level').addEventListener('change',pick);$('view').addEventListener('change',pick);
+
+document.querySelector('nav').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  st.tab=b.dataset.tab;
+  for(const x of document.querySelectorAll('nav button'))x.setAttribute('aria-pressed',x===b);
+  $('game').hidden=st.tab==='sheet';$('sheet').hidden=st.tab!=='sheet';
+  $('wForm').hidden=st.tab!=='write';$('cWrap').hidden=st.tab!=='choose';
+  $('fb').className='fb';
+  if(st.tab!=='sheet')pick();
+});
+
+// Chuleta
+{
+  let s=`<path d="M0 0 L0 -150 A150 150 0 0 1 0 150 Z" fill="var(--past)" opacity=".85"/><path d="M0 0 L0 150 A150 150 0 0 1 0 -150 Z" fill="var(--to)" opacity=".85"/>
+  <circle r="150" fill="none" stroke="currentColor" stroke-width="6"/>
+  <text x="62" y="10" text-anchor="middle" font-family="Fredoka" font-size="34" font-weight="600" fill="#fff">PAST</text>
+  <text x="-62" y="10" text-anchor="middle" font-family="Fredoka" font-size="34" font-weight="600" fill="#fff">TO</text>`;
+  const lab=["o'clock",'five past','ten past','quarter past','twenty past','twenty-five past','half past','twenty-five to','twenty to','quarter to','ten to','five to'];
+  for(let i=0;i<12;i++){
+    const a=i*30*Math.PI/180,x=Math.sin(a),y=-Math.cos(a);
+    s+=`<text x="${x*124}" y="${y*124}" text-anchor="middle" dominant-baseline="central" font-family="Fredoka" font-size="22" font-weight="600" fill="#fff">${i||12}</text>`;
+    const anc=Math.abs(x)<.1?'middle':x>0?'start':'end',dy=Math.abs(x)<.1?(y<0?-8:14):6;
+    s+=`<text x="${x*164}" y="${y*168+dy}" text-anchor="${anc}" font-family="Nunito" font-weight="800" font-size="18" fill="currentColor">:${String(i*5).padStart(2,'0')} ${lab[i]}</text>`;
+  }
+  s+=`<circle r="7" fill="currentColor"/>`;
+  $('bigClock').innerHTML=s;
+  $('hWords').innerHTML=H.map((w,i)=>`<div><b>${i||12}</b>${w}</div>`).join('');
+  $('mWords').innerHTML=[5,10,15,20,25,30].map(n=>`<div><b>${n}</b>${M[n]}</div>`).join('');
+}
+
+$('sBest').textContent=st.best;
+pick();
+}
 </script>
 </body>
 </html>

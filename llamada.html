@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Llamada</title>
+<style>
+:root{color-scheme:light;--bg:#ffd447;--ink:#1b1833;--card:#fffdf5;--ok:#12805a;--no:#c9352a}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);font:18px/1.5 system-ui,sans-serif}
+.v{max-width:620px;margin:0 auto;padding:24px 18px 48px}
+h1{font-size:32px;line-height:1.15;margin:0 0 12px}h2{font-size:21px;margin:0 0 6px}
+.card{background:var(--card);border:3px solid var(--ink);border-radius:20px;padding:18px;margin:16px 0}
+.card p{margin:0 0 12px}
+button,.btn{display:inline-block;font:inherit;font-weight:700;color:var(--ink);background:#fff;border:3px solid var(--ink);border-radius:14px;padding:10px 18px;min-height:50px;cursor:pointer;text-decoration:none;margin:0 6px 8px 0}
+button:focus-visible,input:focus-visible{outline:4px solid #2f6fd0;outline-offset:3px}
+.go{background:var(--ok);color:#fff}
+input{width:100%;font:inherit;padding:10px 12px;border:3px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink);margin-bottom:12px}
+code{display:block;overflow-wrap:anywhere;background:#fff1b8;border-radius:10px;padding:10px;margin-bottom:12px;user-select:all}
+.center{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:20px;text-align:center}
+.big{width:min(66vw,56vh,380px);aspect-ratio:1;border-radius:50%;margin:0;background:var(--ok);color:#fff;font-size:clamp(28px,6vw,46px);font-weight:800;line-height:1.15;border-width:6px;overflow-wrap:anywhere}
+.big span{display:block;font-size:1.7em}
+.ring{animation:r 1s infinite alternate ease-in-out}@keyframes r{to{transform:scale(1.06)}}
+@media(prefers-reduced-motion:reduce){.ring{animation:none}}
+.msg{font-size:24px;font-weight:700;min-height:1.5em;margin:0}
+.no{background:var(--no);color:#fff}
+#call{position:fixed;inset:0;background:#111}
+#remote{width:100%;height:100%;object-fit:contain}
+#local{position:absolute;right:14px;top:14px;width:26vmin;border-radius:14px;border:3px solid #fff;transform:scaleX(-1)}
+#hang{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);margin:0;font-size:24px;padding:14px 34px;border-color:#fff}
+#sound{position:absolute;inset:0;margin:auto;width:max-content;height:max-content}
+</style>
+</head>
+<body>
+<section id="setup" class="v" hidden>
+  <h1>Llamadas con la tablet</h1>
+  <div class="card"><p>Abre esta página <b>en tu teléfono</b>. ¿Qué nombre quieres que salga en el botón de la tablet?</p>
+  <form id="start"><input id="name" maxlength="20" required placeholder="Papá, Mamá…" aria-label="Nombre"><button class="go">Empezar</button></form></div>
+</section>
+
+<section id="phone" class="v" hidden>
+  <h1>Mi teléfono</h1>
+  <div id="incoming" class="card" hidden><h2>¡Te están llamando!</h2><button id="answer" class="go ring">📞 Contestar</button></div>
+  <p id="pmsg" class="msg" role="status"></p>
+  <div class="card"><h2>1. Prepara el aviso</h2>
+    <p>Instala la app gratuita <b>ntfy</b> en este teléfono, permite las notificaciones, pulsa <b>+</b> y suscríbete a este tema:</p>
+    <code id="topic"></code><button id="copyTopic">Copiar tema</button><button id="test">Probar aviso</button></div>
+  <div class="card"><h2>2. Prepara la tablet</h2>
+    <p>Envía este enlace a la tablet y ábrelo allí. Es privado: quien lo tenga puede llamarte.</p>
+    <button id="share">Enviar enlace</button><button id="copyLink">Copiar enlace</button></div>
+  <div class="card"><h2>3. Cuando te llamen</h2><p>Toca el aviso de ntfy y pulsa <b>Contestar</b>.</p>
+    <button id="reset">Borrar y empezar de nuevo</button></div>
+</section>
+
+<section id="tablet" class="center" hidden>
+  <button id="ring" class="big"><span aria-hidden="true">📞</span><b id="who"></b></button>
+  <p id="tmsg" class="msg" role="status"></p>
+  <button id="cancel" class="no" hidden>Colgar</button>
+</section>
+
+<section id="call" hidden>
+  <video id="remote" autoplay playsinline></video><video id="local" autoplay playsinline muted></video>
+  <button id="sound" class="go" hidden>🔊 Toca para oír</button>
+  <button id="hang" class="no">Colgar</button>
+</section>
+
+<script src="peerjs.min.js"></script>
+<script>
+'use strict';
+// peer: opciones de PeerJS. Para usar un servidor TURN propio: {config:{iceServers:[...]}}
+const CFG=Object.assign({ntfy:'https://ntfy.sh',peer:{},repeatMs:20000,maxRings:4},window.LLAMADA_CONFIG);
+const $=id=>document.getElementById(id),page=location.origin+location.pathname;
+const hash=()=>new URLSearchParams(location.hash.slice(1));
+const rnd=()=>[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');
+// De un único código secreto salen el tema de avisos y la llave que autoriza a conectarse.
+async function derive(code,use){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(code+':'+use));
+  return [...new Uint8Array(d)].slice(0,16).map(b=>b.toString(16).padStart(2,'0')).join('')}
+const show=id=>{for(const s of ['setup','phone','tablet','call'])$(s).hidden=s!==id};
+let role,code,name,topic,key,home,say,peer,media,conn,stream,timer,guard,lock,pending,ended=new Set(),attempt=0;
+
+async function notify(o){const r=await fetch(CFG.ntfy+'/',{method:'POST',body:JSON.stringify({topic,...o})});if(!r.ok)throw Error('ntfy '+r.status)}
+async function openMedia(){
+  if(!navigator.mediaDevices)throw Object.assign(Error(),{name:'NoMedia'});
+  const audio={echoCancellation:true,noiseSuppression:true};
+  try{return await navigator.mediaDevices.getUserMedia({audio,video:{facingMode:'user',width:{ideal:640}}})}
+  catch(e){if(e.name!=='NotFoundError')throw e;return navigator.mediaDevices.getUserMedia({audio})}
+}
+const why=e=>e.name==='NotAllowedError'?'Hay que permitir la cámara y el micrófono.':e.name==='NoMedia'||e.name==='NotFoundError'||e.name==='NotReadableError'?'No puedo usar la cámara o el micrófono.':'No hay conexión. Prueba otra vez.';
+
+function finish(text=''){
+  attempt++;clearTimeout(timer);clearTimeout(guard);
+  const p=peer,m=media,s=stream;peer=media=conn=stream=null;
+  try{m&&m.close()}catch{}
+  try{p&&p.destroy()}catch{}
+  s&&s.getTracks().forEach(t=>t.stop());
+  $('remote').srcObject=$('local').srcObject=null;$('sound').hidden=true;
+  lock&&lock.release().catch(()=>{});lock=null;
+  $('ring').disabled=false;$('ring').classList.remove('ring');$('cancel').hidden=true;
+  $('answer').disabled=false;
+  show(home);say(text);
+}
+async function awake(){try{const l=await navigator.wakeLock.request('screen');if(stream)lock=l;else l.release()}catch{}}
+function attach(m){
+  media=m;
+  m.on('stream',rs=>{
+    if(media!==m||$('remote').srcObject===rs)return;
+    clearTimeout(timer);conn=true;
+    $('remote').srcObject=rs;$('local').srcObject=stream;show('call');
+    $('remote').play().catch(e=>{if(e.name==='NotAllowedError')$('sound').hidden=false});
+  });
+  m.on('close',()=>{if(media===m)finish('Llamada terminada.')});
+  m.on('error',()=>{if(media===m)finish('Se ha cortado la llamada.')});
+  m.on('iceStateChanged',s=>{
+    if(media!==m)return;
+    if(s==='connected'||s==='completed')clearTimeout(guard);
+    if(s==='failed')finish('Se ha cortado la llamada.');
+  });
+  clearTimeout(guard);guard=setTimeout(()=>{if(media===m)finish('No se ha podido conectar. Prueba otra vez.')},30000);
+}
+
+// ---------- Tablet ----------
+async function ring(){
+  $('ring').disabled=true;$('cancel').hidden=false;say('Preparando…');
+  const mine=++attempt,id='llamada-'+rnd();
+  try{
+    const s=await openMedia();
+    if(mine!==attempt){s.getTracks().forEach(t=>t.stop());return}
+    stream=s;awake();
+  }catch(e){if(mine===attempt)finish(why(e));return}
+  const p=peer=new Peer(id,CFG.peer);let started=false;
+  guard=setTimeout(()=>{if(peer===p&&!started)finish('No hay conexión. Prueba otra vez.')},20000);
+  p.on('call',m=>{
+    // Solo entra quien tenga la llave; la cámara no se comparte con nadie más.
+    if(peer!==p||media||!m.metadata||m.metadata.key!==key){m.close();return}
+    clearTimeout(timer);say('Conectando…');attach(m);m.answer(stream);
+  });
+  p.on('error',()=>{if(peer===p&&!conn)finish('No hay conexión. Prueba otra vez.')});
+  p.on('open',()=>{
+    if(started||peer!==p)return;started=true;clearTimeout(guard);
+    $('ring').classList.add('ring');say('Llamando…');let n=0;
+    const once=async()=>{
+      if(peer!==p||media)return;
+      if(n++>=CFG.maxRings){hangTablet('No contesta. Prueba luego.');return}
+      timer=setTimeout(once,CFG.repeatMs);
+      try{await notify({title:'📞 Te llaman desde la tablet',message:'Toca aquí para contestar',priority:5,tags:['bell'],click:page+'#llamada='+id})}
+      catch{if(peer===p&&!media&&n===1)finish('No se ha podido avisar. Prueba otra vez.')}
+    };
+    once();
+  });
+}
+function hangTablet(text){
+  const rang=$('ring').classList.contains('ring')&&!media;finish(text);
+  if(rang)notify({title:'Llamada perdida',message:'Te han llamado desde la tablet',priority:3,tags:['no_bell']}).catch(()=>{});
+}
+
+// ---------- Teléfono ----------
+function offer(id){
+  if(!id||ended.has(id)||id===pending)return;
+  pending=id;$('incoming').hidden=false;say('');melody();
+}
+function clearOffer(){pending=null;$('incoming').hidden=true}
+let ac;function melody(){ // suena con la página abierta; con el móvil bloqueado suena ntfy
+  try{ac=ac||new AudioContext();if(ac.state!=='running')return;
+    [523,659,784,1047,784,1047,784,1047].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.22;
+      o.frequency.value=f;g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+.21);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.22)})}catch{}
+}
+async function answer(){
+  const id=pending;if(!id)return;
+  $('answer').disabled=true;say('Conectando…');const mine=++attempt;
+  try{
+    const s=await openMedia();
+    if(mine!==attempt){s.getTracks().forEach(t=>t.stop());return}
+    stream=s;awake();
+  }catch(e){if(mine===attempt)finish(why(e));return}
+  const p=peer=new Peer(CFG.peer);
+  guard=setTimeout(()=>{if(peer===p&&!media)finish('No hay conexión. Prueba otra vez.')},20000);
+  p.on('open',()=>{if(peer===p&&!media)attach(p.call(id,stream,{metadata:{key}}))});
+  p.on('error',e=>{
+    if(peer!==p||conn)return;
+    if(e.type==='peer-unavailable'){ended.add(id);clearOffer();finish('Ya ha colgado.')}
+    else finish('No hay conexión. Prueba otra vez.');
+  });
+}
+function listen(){
+  const es=new EventSource(`${CFG.ntfy}/${topic}/sse?since=90s`);
+  es.onmessage=e=>{
+    let m;try{m=JSON.parse(e.data)}catch{return}
+    if(m.event!=='message'||peer)return;
+    if((m.tags||[]).includes('no_bell')){if(pending){ended.add(pending);clearOffer();say('Ya ha colgado.')}return}
+    try{offer(new URLSearchParams(new URL(m.click).hash.slice(1)).get('llamada'))}catch{}
+  };
+}
+const link=()=>`${page}#tablet=${code}&n=${encodeURIComponent(name)}`;
+async function copy(t){try{await navigator.clipboard.writeText(t);say('Copiado.')}catch{prompt('Copia este texto:',t)}}
+
+async function startRole(){
+  topic='llamada-'+await derive(code,'aviso');key=await derive(code,'llave');
+  if(role==='tablet'){home='tablet';say=t=>$('tmsg').textContent=t;$('who').textContent='Llamar a '+name}
+  else{home='phone';say=t=>$('pmsg').textContent=t;$('topic').textContent=topic;offer(hash().get('llamada'));listen()}
+  show(home);
+}
+$('start').onsubmit=e=>{e.preventDefault();name=$('name').value.trim();if(!name)return;role='phone';code=rnd();
+  localStorage.setItem('llamada',JSON.stringify({role,code,name}));startRole()};
+$('ring').onclick=ring;$('cancel').onclick=()=>hangTablet('');$('answer').onclick=answer;
+$('hang').onclick=()=>finish('Llamada terminada.');
+$('sound').onclick=()=>{$('remote').play();$('sound').hidden=true};
+$('copyTopic').onclick=()=>copy(topic);$('copyLink').onclick=()=>copy(link());
+$('share').onclick=()=>navigator.share?navigator.share({title:'Llamada',url:link()}).catch(()=>{}):copy(link());
+$('test').onclick=()=>notify({title:'🔔 Prueba',message:'Así sonará cuando te llamen',priority:5}).then(()=>say('Aviso enviado. ¿Ha sonado?'),()=>say('No se ha podido enviar.'));
+$('reset').onclick=()=>{if(confirm('Tendrás que preparar otra vez el aviso y la tablet. ¿Seguir?')){localStorage.removeItem('llamada');location.href=page}};
+window.addEventListener('pagehide',()=>{if(peer)finish()});
+window.addEventListener('hashchange',()=>{if(hash().get('tablet'))location.reload();else if(role==='phone')offer(hash().get('llamada'))});
+
+let saved=null;try{saved=JSON.parse(localStorage.getItem('llamada'))}catch{}
+// El enlace de la tablet conserva el código para que funcione desde un icono en la pantalla de inicio.
+const h=hash();
+if(h.get('tablet')){
+  ({role,code,name}={role:'tablet',code:h.get('tablet'),name:h.get('n')||'casa'});
+  if(saved&&saved.role==='phone'&&!confirm('Este aparato ya está preparado como teléfono. ¿Usarlo como tablet?')){({role,code,name}=saved);history.replaceState(null,'',page)}
+  else localStorage.setItem('llamada',JSON.stringify({role,code,name}));
+  startRole();
+}else if(saved){({role,code,name}=saved);startRole()}
+else show('setup');
+</script>
+</body>
+</html>
